@@ -374,8 +374,14 @@ def app():
 
     st.markdown("#### 1. Closest to the good and cheap cluster")
 
-    centroid = X[cluster_labels == good_cluster].mean(axis=0)
-    distances = X.apply(lambda row: distance.euclidean(centroid, row), axis=1)
+    k = 5
+    X_cluster_vals = X[cluster_labels == good_cluster].values
+    dist_matrix = distance.cdist(X.values, X_cluster_vals, metric='euclidean')
+    k_use = min(k, dist_matrix.shape[1])
+    distances = pd.Series(
+        np.sort(dist_matrix, axis=1)[:, :k_use].mean(axis=1),
+        index=X.index
+    )
     idx_outliers = np.where(cluster_labels == -1)[0]
     df_outliers = df.iloc[idx_outliers].copy()
     df_outliers['distance'] = distances
