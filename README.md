@@ -17,8 +17,11 @@ More details about the content, structure, and usage are found in the folders of
 
 The organization of this repository is:
 
-> -   **dashboard/** : Streamlit application for interactive scouting
-> -   **notebooks/** : original exploratory, statistical analysis, preprocessing, feature engineering, and modeling
+> -   **dashboard/** : Streamlit application for interactive scouting and
+>     2024 Brazilian Championship preprocessed data
+> -   **notebook_and_data/** : original exploratory analysis notebook,
+>     input/output datasets, preprocessing, feature engineering, and
+>     modeling (`.ipynb`)
 >     (`.ipynb`)
 > -   **supplementary_results/** : supplementary tables, figures, and extended outputs
 >     used in the paper
