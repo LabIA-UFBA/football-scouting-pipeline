@@ -1,13 +1,13 @@
 hyperparameters:
-epsilon = 2.4
-min_samples = 8
+epsilon = 2.3
+min_samples = 6
 --------------------------------------------------------------------------
-silhouette_score ≈ 0.5322
-noise_rate ≈ 0.6718
+silhouette_score ≈ 0.5905
+noise_rate ≈ 0.7113
 --------------------------------------------------------------------------
-model_score ≈ 0.5359
+model_score ≈ 0.5164
 --------------------------------------------------------------------------
 PCA 3D in "Midfielders (PCA).png"
 --------------------------------------------------------------------------
-Cluster 1 - 56 midfielders - cluster_cost_benefit ≈ 4.4056 - best cluster
-Cluster 2 - 8 midfielders - cluster_cost_benefit ≈ 2.8133
+Cluster 1 - 50 midfielders - cluster_cost_benefit ≈ 5.1786 - best cluster
+Cluster 2 - 6 midfielders - cluster_cost_benefit ≈ 4.9136
