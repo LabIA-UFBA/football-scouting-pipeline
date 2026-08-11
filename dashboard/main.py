@@ -75,15 +75,57 @@ def app():
         st.markdown("---")
         df = load_data(sheet_name='FW')
 
+    # ---------------------------------------------------------------------
+    # Remove players with market value or age above some thresholds
+    # ---------------------------------------------------------------------
+    st.sidebar.markdown("### Filters")
+
+    mv_col = "Market Value (in millions of euros)"
+    age_col = "Age at season start"
+
+    if mv_col in df.columns and df[mv_col].notna().any():
+        mv_min, mv_max = float(df[mv_col].min()), float(df[mv_col].max())
+        if mv_min < mv_max:
+            max_market_value = st.sidebar.slider(
+                "Maximum Market Value (in millions of €):",
+                min_value=mv_min,
+                max_value=mv_max,
+                value=mv_max,
+                step=0.1,
+            )
+            df = df[df[mv_col] <= max_market_value]
+        else:
+            st.sidebar.caption(f"All players have Market Value = {mv_min:.1f}M €")
+
+    if age_col in df.columns and df[age_col].notna().any():
+        age_min, age_max = int(df[age_col].min()), int(df[age_col].max())
+        if age_min < age_max:
+            max_age = st.sidebar.slider(
+                "Maximum Age:",
+                min_value=age_min,
+                max_value=age_max,
+                value=age_max,
+                step=1,
+            )
+            df = df[df[age_col] <= max_age]
+        else:
+            st.sidebar.caption(f"All players are age {age_min}")
+
+    df = df.reset_index(drop=True)
+
+    if df.empty:
+        st.warning("No players match the selected filters.")
+        return
+
     # Remove fixed columns that are not used in training
     unused_columns = [
-        "Player ID", "Player", "Nation", "Position", "Age at season start", 
+        "Player ID", "Player", "Nation", "Position", "Age at season start",
         "Year of birth", "Squad", "Minutes Played", "Minutes Played/90", "Completed Matches"
     ]
     X = df.copy()
     X.drop(columns=unused_columns, inplace=True, errors='ignore')
 
-    # First removal by the user
+    # First exclusion selected by the user
     removable_columns = [col for col in X.columns]
     columns_to_exclude = st.multiselect("Select columns you want to exclude from the analysis:", removable_columns)
     X.drop(columns=columns_to_exclude, inplace=True, errors='ignore')
@@ -92,7 +134,7 @@ def app():
     st.subheader("Correlation Matrix")
     matrix = calculate_correlation_matrix(X)
     fig_corr = px.imshow(matrix, text_auto=True, color_continuous_scale='RdBu_r')
-    st.plotly_chart(fig_corr, use_container_width=True)
+    st.plotly_chart(fig_corr, width="stretch")
 
     # List correlated pairs (|corr| >= 0.7)
     corr_limit = 0.7
@@ -107,7 +149,7 @@ def app():
     else:
         st.write("No highly correlated variables found.")
 
-    # Allow new exclusion based on correlation
+    # Allow additional exclusions based on correlation
     new_columns_to_exclude = st.multiselect(
         "Select additional columns to remove based on high correlation:",
         options=X.columns,
@@ -115,11 +157,11 @@ def app():
     )
     X.drop(columns=new_columns_to_exclude, inplace=True, errors='ignore')
 
-    # Scale and prepare data
+    # Scale and prepare the data
     scaler = MinMaxScaler()
     X['Market Value (in millions of euros)'] = scaler.fit_transform(X[['Market Value (in millions of euros)']])
 
-    # Find best DBSCAN by final score
+    # Find the best DBSCAN model by final score
     results = []
     for eps, min_sample in product(np.arange(0.5, 3.6, 0.1), np.arange(5, 11)):
         clusterer = DBSCAN(eps=eps, min_samples=min_sample, n_jobs=-1).fit(X)
@@ -134,14 +176,14 @@ def app():
 
     df_results = pd.DataFrame(results)
 
-    # Normalize scores to combine
+    # Normalize scores for combination
     df_results[['silhouette_norm', 'noise_norm']] = scaler.fit_transform(df_results[['silhouette', 'noise']])
     df_results['final_score'] = 0.7 * df_results['silhouette_norm'] - 0.3 * df_results['noise_norm']
 
     best = df_results.loc[df_results['final_score'].idxmax()]
     st.markdown(f"**Best DBSCAN model:** eps={best['eps']:.2f}, min_samples={int(best['min_samples'])}, final_score={best['final_score']:.4f}")
 
-    # Refit best model
+    # Refit the best model
     clusterer = DBSCAN(eps=best['eps'], min_samples=int(best['min_samples']), n_jobs=-1).fit(X)
     labels = clusterer.labels_
 
@@ -153,13 +195,18 @@ def app():
     df_plot = pd.DataFrame(X_pca, columns=['PC1', 'PC2', 'PC3'])
     df_plot['Cluster'] = pd.Series(labels.astype(str)).replace({'-1': 'Outlier'})
 
-    fig = px.scatter_3d(df_plot, x='PC1', y='PC2', z='PC3', color='Cluster', title="PCA 3D of Forwards")
-    st.plotly_chart(fig, use_container_width=True)
+    fig = px.scatter_3d(
+        df_plot,
+        x='PC1', y='PC2', z='PC3',
+        color='Cluster',
+        title=f"PCA 3D - {position}"
+    )
+    st.plotly_chart(fig, width="stretch")
 
-    # Custom performance
+    # Custom performance weights
     st.subheader("Performance Customization")
     if position == 'Forwards':
-        pesos = {
+        weights = {
             'Goals/90': st.number_input("Weight: Goals/90", value=5.0),
             'Assists/90': st.number_input("Weight: Assists/90", value=4.0),
             'Shots on Target/90': st.number_input("Weight: Shots on Target/90", value=2.0),
@@ -196,8 +243,8 @@ def app():
             'Ball Recoveries/90': st.number_input("Weight: Ball Recoveries/90", value=0.0),
             'Penalties Conceded/90': st.number_input("Weight: Penalties Conceded/90", value=0.0),
         }
-    elif position == 'Meio-campistas':
-        pesos = {
+    elif position == 'Midfielders':
+        weights = {
             'Goals/90': st.number_input("Weight: Goals/90", value=3.0),
             'Assists/90': st.number_input("Weight: Assists/90", value=3.0),
             'Shots on Target/90': st.number_input("Weight: Shots on Target/90", value=1.0),
@@ -234,8 +281,8 @@ def app():
             'Aerials Won/90': st.number_input("Weight: Aerials Won/90", value=0.0),
             'Aerials Lost/90': st.number_input("Weight: Aerials Lost/90", value=0.0),
         }
-    elif position == 'Defensores':
-        pesos = {
+    elif position == 'Defenders':
+        weights = {
             'Goals/90': st.number_input("Weight: Goals/90", value=1.5),
             'Assists/90': st.number_input("Weight: Assists/90", value=2.0),
             'Shots on Target/90': st.number_input("Weight: Shots on Target/90", value=0.5),
@@ -273,7 +320,7 @@ def app():
             'Penalties Conceded/90': st.number_input("Weight: Penalties Conceded/90", value=-3.0),
         }
     else:
-        pesos = {
+        weights = {
             'Penalty Goals': st.number_input("Weight: Penalty Goals", value=0.0),
             'Penalties Missed': st.number_input("Weight: Penalties Missed", value=0.0),
             'Progressive Carries/90': st.number_input("Weight: Progressive Carries/90", value=0.0),
@@ -321,7 +368,7 @@ def app():
             'Deffensive Actions Outside Penalty Area/90': st.number_input("Weight: Deffensive Actions Outside Penalty Area/90", value=0.5),
         }
 
-    df['performance'] = sum(df[k] * v for k, v in pesos.items() if k in df.columns)
+    df['performance'] = sum(df[k] * v for k, v in weights.items() if k in df.columns)
 
     # Scale performance and market value
     df['market_value_scaled'] = scaler.fit_transform(df[['Market Value (in millions of euros)']])
@@ -356,7 +403,6 @@ def app():
     good_cluster = summary['cost_benefit'].idxmax()
 
     st.subheader("Cluster Summary")
-    # Reorganize columns
     summary = summary[[
         'performance_mean',
         'performance_variance',
@@ -401,7 +447,9 @@ def app():
 
     st.subheader("See Player Details")
     player = st.selectbox("Select a player:", df['Player'].unique())
-    st.write(df[df['Player'] == player].T)
+    player_details = df[df['Player'] == player].T
+    player_details = player_details.astype(str)
+    st.dataframe(player_details, width="stretch")
 
 if st.session_state["authenticated"]:
     app()
