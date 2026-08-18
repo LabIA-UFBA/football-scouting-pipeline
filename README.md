@@ -109,6 +109,7 @@ Alternatively, you can run the dashboard on your own machine:
 cd dashboard
 pip install -r requirements.txt
 streamlit run main.py
+```
 
 ------------------------------------------------------------------------
 
