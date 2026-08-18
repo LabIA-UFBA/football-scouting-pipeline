@@ -21,8 +21,7 @@ Unsupervised Machine Learning."
 
 football-scouting-pipeline/
 ├── dashboard/                      Streamlit app for interactive exploration
-│   └── data/players_dataset.xlsx   Pre-processed dataset (post-ingestion,
-│                                    pre-position-specific feature engineering)
+│   └── requirements.txt            Python dependencies for the dashboard
 │
 ├── notebook_and_data/
 │   ├── requirements.txt            Python dependencies for both notebooks below
