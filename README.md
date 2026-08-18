@@ -19,15 +19,17 @@ Unsupervised Machine Learning."
 
 ## 🗂️ Repository structure
 
+```text
 football-scouting-pipeline/
 ├── dashboard/                      Streamlit app for interactive exploration
+│   ├── main.py                     App entry point (includes file upload UI)
 │   └── requirements.txt            Python dependencies for the dashboard
 │
 ├── notebook_and_data/
 │   ├── requirements.txt            Python dependencies for both notebooks below
 │   │
 │   ├── 1_data_ingestion/           Source-specific extraction and cleaning
-│   │   │   fbref_transfermarkt_to_standard_schema.ipynb
+│   │   ├── fbref_transfermarkt_to_standard_schema.ipynb
 │   │   ├── input_data/             Raw FBRef/Transfermarkt exports
 │   │   └── output_data/            performance_data.xlsx, financial_data.xlsx,
 │   │                               players_dataset.xlsx (the standard-schema output)
@@ -37,12 +39,13 @@ football-scouting-pipeline/
 │   │   └── schema_template.xlsx
 │   │
 │   └── 3_modeling/                 League- and season-agnostic core pipeline
-│       │   clustering_scoring_pipeline.ipynb
+│       ├── clustering_scoring_pipeline.ipynb
 │       └── results/                fw_clusters.xlsx, mf_clusters.xlsx,
 │                                    df_clusters.xlsx, gk_clusters.xlsx
 │
 └── supplementary_results/          Extended results for the 2024 Brazilian
                                      Championship example (all positions)
+```
 
 - **`1_data_ingestion/`**: the included notebook is a *reference
   implementation* for FBRef (via ScraperFC) and Transfermarkt data for
@@ -84,7 +87,7 @@ football-scouting-pipeline/
    needed (minimum minutes played, DBSCAN search grid, α weight,
    k-nearest-neighbors, contamination rate).
 4. Run the notebook. Results are saved to `3_modeling/results/`.
-5. (Optional) Copy your pre-processed file into `dashboard/data/` to
+5. (Optional) Upload your pre-processed file into the dashboard to
    explore results interactively via Streamlit.
 
 ------------------------------------------------------------------------
@@ -97,6 +100,15 @@ The interactive dashboard is available online at:
 
 To access the app, login credentials (username and password) can be
 found directly in the source code inside the `dashboard/` folder.
+
+### Running locally
+
+Alternatively, you can run the dashboard on your own machine:
+
+```bash
+cd dashboard
+pip install -r requirements.txt
+streamlit run main.py
 
 ------------------------------------------------------------------------
 
@@ -130,7 +142,7 @@ league- and season-agnostic.
 If this repository contributes to your research or analysis, please cite the associated academic work:
 
 ``` latex
-@dataset{ScoutingBrazil2024,
+@dataset{FootballScoutingPipeline,
   author       = {Guilherme Fontes and Ricardo Rios},
   title        = {Football Scouting Pipeline --- Performance-to-Cost Player Analysis},
   year         = {2026},
