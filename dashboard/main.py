@@ -9,6 +9,14 @@ from sklearn.metrics import silhouette_score
 from sklearn.cluster import DBSCAN
 from scipy.spatial import distance
 
+# ============================================================
+# CONFIGURATION — adjust these to reproduce/adapt the pipeline
+# ============================================================
+ALPHA_MODEL_SCORE = 0.7           # weight of silhouette vs. noise rate (Eq. 3)
+DBSCAN_EPS_RANGE = np.arange(0.5, 3.6, 0.1)
+DBSCAN_MIN_SAMPLES_RANGE = np.arange(5, 11)
+K_NEAREST_NEIGHBORS = 5           # for distance_to_best_cluster (Eq. 6)
+
 # Usernames and passwords
 USERS = {"test": "password"}
 
@@ -28,8 +36,8 @@ def login():
             st.error("Incorrect username or password.")
 
 @st.cache_data
-def load_data(sheet_name):
-    df = pd.read_excel("data/data_players_br_2024.xlsx", sheet_name=sheet_name)
+def load_data(file, sheet_name):
+    df = pd.read_excel(file, sheet_name=sheet_name)
     return df.copy()
 
 @st.cache_data
@@ -48,7 +56,7 @@ def evaluate_clustering(X, labels):
 
 def app():
     st.set_page_config(page_title="Low-cost Scouting", layout="wide")
-    st.title("Low-cost Scouting - Brazilian Championship 2024")
+    st.title("Football Scouting Pipeline - Performance-to-Cost Player Analysis")
 
     # Logout button
     logout = st.sidebar.button("🔒 Logout")
@@ -56,32 +64,33 @@ def app():
         st.session_state["authenticated"] = False
         st.rerun()
 
+    uploaded_file = st.sidebar.file_uploader(
+        "Upload your players_dataset.xlsx (standard schema)", type=["xlsx"]
+    )
+
+    if uploaded_file is None:
+        st.info("Please upload a .xlsx file following the standard schema to begin.")
+        return
+
     # Select position
     position = st.sidebar.selectbox("Select position:", ["Forwards", "Midfielders", "Defenders", "Goalkeepers"], index=0)
     if position == "Goalkeepers":
-        st.title("Goalkeepers Dashboard")
-        st.markdown("---")
-        df = load_data(sheet_name='GK')
+        df = load_data(uploaded_file, sheet_name='GK')
     elif position == "Defenders":
-        st.title("Defenders Dashboard")
-        st.markdown("---")
-        df = load_data(sheet_name='DF')
+        df = load_data(uploaded_file, sheet_name='DF')
     elif position == "Midfielders":
-        st.title("Midfielders Dashboard")
-        st.markdown("---")
-        df = load_data(sheet_name='MF')
+        df = load_data(uploaded_file, sheet_name='MF')
     else:
-        st.title("Forwards Dashboard")
-        st.markdown("---")
-        df = load_data(sheet_name='FW')
+        df = load_data(uploaded_file, sheet_name='FW')
 
     # ---------------------------------------------------------------------
-    # Remove players with market value or age above some thresholds
+    # Remove players with market value, age or minutes played above some thresholds
     # ---------------------------------------------------------------------
     st.sidebar.markdown("### Filters")
 
     mv_col = "Market Value (in millions of euros)"
     age_col = "Age at season start"
+    min_col = "Minutes Played"
 
     if mv_col in df.columns and df[mv_col].notna().any():
         mv_min, mv_max = float(df[mv_col].min()), float(df[mv_col].max())
@@ -110,6 +119,20 @@ def app():
             df = df[df[age_col] <= max_age]
         else:
             st.sidebar.caption(f"All players are age {age_min}")
+
+    if min_col in df.columns and df[min_col].notna().any():
+        min_min, min_max = int(df[min_col].min()), int(df[min_col].max())
+        if min_min < min_max:
+            min_minutes = st.sidebar.slider(
+                "Minimum Minutes Played:",
+                min_value=min_min,
+                max_value=min_max,
+                value=min_min,
+                step=1,
+            )
+            df = df[df[min_col] >= min_minutes]
+        else:
+            st.sidebar.caption(f"All players have played {min_min} minutes")
 
     df = df.reset_index(drop=True)
 
@@ -163,7 +186,7 @@ def app():
 
     # Find the best DBSCAN model by final score
     results = []
-    for eps, min_sample in product(np.arange(0.5, 3.6, 0.1), np.arange(5, 11)):
+    for eps, min_sample in product(DBSCAN_EPS_RANGE, DBSCAN_MIN_SAMPLES_RANGE):
         clusterer = DBSCAN(eps=eps, min_samples=min_sample, n_jobs=-1).fit(X)
         labels = clusterer.labels_
         sil_score, noise = evaluate_clustering(X, labels)
@@ -178,7 +201,7 @@ def app():
 
     # Normalize scores for combination
     df_results[['silhouette_norm', 'noise_norm']] = scaler.fit_transform(df_results[['silhouette', 'noise']])
-    df_results['final_score'] = 0.7 * df_results['silhouette_norm'] - 0.3 * df_results['noise_norm']
+    df_results['final_score'] = ALPHA_MODEL_SCORE * df_results['silhouette_norm'] - (1 - ALPHA_MODEL_SCORE) * df_results['noise_norm']
 
     best = df_results.loc[df_results['final_score'].idxmax()]
     st.markdown(f"**Best DBSCAN model:** eps={best['eps']:.2f}, min_samples={int(best['min_samples'])}, final_score={best['final_score']:.4f}")
@@ -224,13 +247,13 @@ def app():
             'Fouls Drawn/90': st.number_input("Weight: Fouls Drawn/90", value=1.0),
             'Aerials Won/90': st.number_input("Weight: Aerials Won/90", value=1.5),
             'Aerials Lost/90': st.number_input("Weight: Aerials Lost/90", value=-1.5),
-            'Succesfull Take-Ons/90': st.number_input("Weight: Succesfull Take-Ons/90", value=1.5),
-            'Unsuccesfull Take-Ons/90': st.number_input("Weight: Unsuccesfull Take-Ons/90", value=-1.5),
+            'Successful Take-Ons/90': st.number_input("Weight: Successful Take-Ons/90", value=1.5),
+            'Unsuccessful Take-Ons/90': st.number_input("Weight: Unsuccessful Take-Ons/90", value=-1.5),
             'Offsides/90': st.number_input("Weight: Offsides/90", value=-1.0),
             'Through Balls/90': st.number_input("Weight: Through Balls/90", value=1.5),
             'Yellow Cards/90': st.number_input("Weight: Yellow Cards/90", value=-1.0),
             'Red Cards/90': st.number_input("Weight: Red Cards/90", value=-3.0),
-            'Fouls Commited/90': st.number_input("Weight: Fouls Commited/90", value=-1.0),
+            'Fouls Committed/90': st.number_input("Weight: Fouls Committed/90", value=-1.0),
             'Miscontrols/90': st.number_input("Weight: Miscontrols/90", value=-1.0),
             'Dispossessed/90': st.number_input("Weight: Dispossessed/90", value=-1.0),
             'Tackles/90': st.number_input("Weight: Tackles/90", value=0.0),
@@ -260,12 +283,12 @@ def app():
             'Progressive Passes/90': st.number_input("Weight: Progressive Passes/90", value=1.5),
             'Progressive Passes Received/90': st.number_input("Weight: Progressive Passes Received/90", value=1.0),
             'Fouls Drawn/90': st.number_input("Weight: Fouls Drawn/90", value=1.0),
-            'Succesfull Take-Ons/90': st.number_input("Weight: Succesfull Take-Ons/90", value=1.5),
-            'Unsuccesfull Take-Ons/90': st.number_input("Weight: Unsuccesfull Take-Ons/90", value=-1.5),
+            'Successful Take-Ons/90': st.number_input("Weight: Successful Take-Ons/90", value=1.5),
+            'Unsuccessful Take-Ons/90': st.number_input("Weight: Unsuccessful Take-Ons/90", value=-1.5),
             'Through Balls/90': st.number_input("Weight: Through Balls/90", value=1.5),
             'Yellow Cards/90': st.number_input("Weight: Yellow Cards/90", value=-1.0),
             'Red Cards/90': st.number_input("Weight: Red Cards/90", value=-3.0),
-            'Fouls Commited/90': st.number_input("Weight: Fouls Commited/90", value=-1.0),
+            'Fouls Committed/90': st.number_input("Weight: Fouls Committed/90", value=-1.0),
             'Tackles/90': st.number_input("Weight: Tackles/90", value=1.5),
             'Challenges Lost/90': st.number_input("Weight: Challenges Lost/90", value=-1.5),
             'Blocks/90': st.number_input("Weight: Blocks/90", value=1.5),
@@ -300,13 +323,13 @@ def app():
             'Fouls Drawn/90': st.number_input("Weight: Fouls Drawn/90", value=1.0),
             'Aerials Won/90': st.number_input("Weight: Aerials Won/90", value=2.0),
             'Aerials Lost/90': st.number_input("Weight: Aerials Lost/90", value=-2.0),
-            'Succesfull Take-Ons/90': st.number_input("Weight: Succesfull Take-Ons/90", value=1.0),
-            'Unsuccesfull Take-Ons/90': st.number_input("Weight: Unsuccesfull Take-Ons/90", value=-1.0),
+            'Successful Take-Ons/90': st.number_input("Weight: Successful Take-Ons/90", value=1.0),
+            'Unsuccessful Take-Ons/90': st.number_input("Weight: Unsuccessful Take-Ons/90", value=-1.0),
             'Offsides/90': st.number_input("Weight: Offsides/90", value=-0.25),
             'Through Balls/90': st.number_input("Weight: Through Balls/90", value=1.0),
             'Yellow Cards/90': st.number_input("Weight: Yellow Cards/90", value=-1.0),
             'Red Cards/90': st.number_input("Weight: Red Cards/90", value=-3.0),
-            'Fouls Commited/90': st.number_input("Weight: Fouls Commited/90", value=-1.0),
+            'Fouls Committed/90': st.number_input("Weight: Fouls Committed/90", value=-1.0),
             'Tackles/90': st.number_input("Weight: Tackles/90", value=2.0),
             'Challenges Lost/90': st.number_input("Weight: Challenges Lost/90", value=-2.0),
             'Blocks/90': st.number_input("Weight: Blocks/90", value=2.0),
@@ -338,11 +361,11 @@ def app():
             'Blocks/90': st.number_input("Weight: Blocks/90", value=0.0),
             'Interceptions/90': st.number_input("Weight: Interceptions/90", value=0.0),
             'Clearances/90': st.number_input("Weight: Clearances/90", value=0.0),
-            'Succesfull Take-Ons/90': st.number_input("Weight: Succesfull Take-Ons/90", value=0.0),
-            'Unsuccesfull Take-Ons/90': st.number_input("Weight: Unsuccesfull Take-Ons/90", value=0.0),
+            'Successful Take-Ons/90': st.number_input("Weight: Successful Take-Ons/90", value=0.0),
+            'Unsuccessful Take-Ons/90': st.number_input("Weight: Unsuccessful Take-Ons/90", value=0.0),
             'Miscontrols/90': st.number_input("Weight: Miscontrols/90", value=0.0),
             'Dispossessed/90': st.number_input("Weight: Dispossessed/90", value=0.0),
-            'Fouls Commited/90': st.number_input("Weight: Fouls Commited/90", value=0.0),
+            'Fouls Committed/90': st.number_input("Weight: Fouls Committed/90", value=0.0),
             'Fouls Drawn/90': st.number_input("Weight: Fouls Drawn/90", value=0.0),
             'Offsides/90': st.number_input("Weight: Offsides/90", value=0.0),
             'Penalties Won/90': st.number_input("Weight: Penalties Won/90", value=0.0),
@@ -365,7 +388,7 @@ def app():
             'Post-Shot Expected Goals/90': st.number_input("Weight: Post-Shot Expected Goals/90", value=-1.0),
             'Not Stopped Crosses/90': st.number_input("Weight: Not Stopped Crosses/90", value=-0.5),
             'Crosses Stopped/90': st.number_input("Weight: Crosses Stopped/90", value=0.5),
-            'Deffensive Actions Outside Penalty Area/90': st.number_input("Weight: Deffensive Actions Outside Penalty Area/90", value=0.5),
+            'Defensive Actions Outside Penalty Area/90': st.number_input("Weight: Defensive Actions Outside Penalty Area/90", value=0.5),
         }
 
     df['performance'] = sum(df[k] * v for k, v in weights.items() if k in df.columns)
@@ -420,7 +443,7 @@ def app():
 
     st.markdown("#### 1. Closest to the good and cheap cluster")
 
-    k = 5
+    k = K_NEAREST_NEIGHBORS
     X_cluster_vals = X[cluster_labels == good_cluster].values
     dist_matrix = distance.cdist(X.values, X_cluster_vals, metric='euclidean')
     k_use = min(k, dist_matrix.shape[1])
