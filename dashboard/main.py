@@ -2,6 +2,7 @@ import streamlit as st
 import pandas as pd
 import plotly.express as px
 import numpy as np
+import os
 from itertools import product
 from sklearn.preprocessing import MinMaxScaler
 from sklearn.decomposition import PCA
@@ -17,19 +18,41 @@ DBSCAN_EPS_RANGE = np.arange(0.5, 3.6, 0.1)
 DBSCAN_MIN_SAMPLES_RANGE = np.arange(5, 11)
 K_NEAREST_NEIGHBORS = 5           # for distance_to_best_cluster (Eq. 6)
 
-# Usernames and passwords
-USERS = {"test": "password"}
 
 # Initialize session state for authentication
 if "authenticated" not in st.session_state:
     st.session_state["authenticated"] = False
 
+def get_login_credentials():
+    # Production: Render environment variables
+    username = os.getenv("SCOUTING_USERNAME")
+    password = os.getenv("SCOUTING_PASSWORD")
+
+    if username and password:
+        return username, password
+
+    # Local development: Streamlit Secrets
+    try:
+        credentials = st.secrets["credentials"]
+        return credentials["username"], credentials["password"]
+    except (FileNotFoundError, KeyError):
+        return None, None
+
+
 def login():
     st.title("Login - Scouting Dashboard")
+
     username = st.text_input("Username")
     password = st.text_input("Password", type="password")
+
     if st.button("Enter"):
-        if username in USERS and USERS[username] == password:
+        expected_username, expected_password = get_login_credentials()
+
+        if not expected_username or not expected_password:
+            st.error("Authentication credentials are not configured.")
+            return
+
+        if username == expected_username and password == expected_password:
             st.session_state["authenticated"] = True
             st.rerun()
         else:
@@ -413,10 +436,11 @@ def app():
     ).fillna(0)
 
     # New cost-benefit metric
+    EPSILON = 1e-8
     summary['cost_benefit'] = (
         summary['performance_mean'] /
         (
-            summary['market_value_mean'] *
+            summary['market_value_mean'].clip(lower=EPSILON) *
             (1 + summary['performance_variance']) *
             (1 + summary['market_value_variance'])
         )

@@ -19,17 +19,15 @@ Unsupervised Machine Learning."
 
 ## 🗂️ Repository structure
 
-```text
 football-scouting-pipeline/
 ├── dashboard/                      Streamlit app for interactive exploration
-│   ├── main.py                     App entry point (includes file upload UI)
 │   └── requirements.txt            Python dependencies for the dashboard
 │
 ├── notebook_and_data/
 │   ├── requirements.txt            Python dependencies for both notebooks below
 │   │
 │   ├── 1_data_ingestion/           Source-specific extraction and cleaning
-│   │   ├── fbref_transfermarkt_to_standard_schema.ipynb
+│   │   │   fbref_transfermarkt_to_standard_schema.ipynb
 │   │   ├── input_data/             Raw FBRef/Transfermarkt exports
 │   │   └── output_data/            performance_data.xlsx, financial_data.xlsx,
 │   │                               players_dataset.xlsx (the standard-schema output)
@@ -39,13 +37,14 @@ football-scouting-pipeline/
 │   │   └── schema_template.xlsx
 │   │
 │   └── 3_modeling/                 League- and season-agnostic core pipeline
-│       ├── clustering_scoring_pipeline.ipynb
+│       │   clustering_scoring_pipeline.ipynb
 │       └── results/                fw_clusters.xlsx, mf_clusters.xlsx,
-│                                    df_clusters.xlsx, gk_clusters.xlsx
+│                                   df_clusters.xlsx, gk_clusters.xlsx,
+│                                   alpha_sensitivity.xlsx, outlier_agreement.xlsx,
+│                                   dbscan_alpha_agreement.xlsx
 │
 └── supplementary_results/          Extended results for the 2024 Brazilian
-                                     Championship example (all positions)
-```
+                                    Championship example (all positions)
 
 - **`1_data_ingestion/`**: the included notebook is a *reference
   implementation* for FBRef (via ScraperFC) and Transfermarkt data for
@@ -55,11 +54,18 @@ football-scouting-pipeline/
 - **`2_standard_schema/`**: the data contract expected by the modeling
   pipeline. To apply this pipeline to another league, season, or data
   source, map your own data to this schema and skip step 1 entirely.
-- **`3_modeling/`**: the reproducible core pipeline (clustering, feature
-  engineering, performance/cost-benefit scoring, hybrid score, and
-  IF/LOF/OCSVM baselines). All key parameters (minimum minutes, DBSCAN
-  grid, α weight, k-nearest-neighbors) are centralized in a
-  configuration block at the top of the notebook.
+- **`3_modeling/`**: the core modeling pipeline, whose analyses can be
+  reproduced using the provided analysis-ready dataset or other datasets
+  following the standard schema (clustering, feature engineering,
+  performance/cost-benefit scoring, hybrid score, and IF/LOF/OCSVM
+  baselines). Key parameters (minimum minutes, DBSCAN grid, α weight,
+  k-nearest-neighbors, and baseline contamination rate) are centralized
+  in a configuration block at the top of the notebook. The notebook also includes
+  a sensitivity analysis of the DBSCAN model-selection parameter `alpha`,
+  pairwise Jaccard comparisons between DBSCAN noise sets obtained under different `alpha`
+  values, and comparisons between the outlier sets identified by DBSCAN, Isolation Forest,
+  LOF, and OCSVM. The alternative methods use documented heuristic settings and serve as
+  exploratory cross-checks rather than optimized benchmarks.
 - **`dashboard/`**: Streamlit app for interactive exploration of the
   pre-processed dataset (`players_dataset.xlsx`), before the
   position-specific correlation-driven feature removal performed inside
@@ -85,9 +91,9 @@ football-scouting-pipeline/
    `3_modeling/clustering_scoring_pipeline.ipynb` to your file's path,
    and adjust the configuration block at the top of the notebook as
    needed (minimum minutes played, DBSCAN search grid, α weight,
-   k-nearest-neighbors, contamination rate).
+   k-nearest-neighbors, baseline contamination rate).
 4. Run the notebook. Results are saved to `3_modeling/results/`.
-5. (Optional) Upload your pre-processed file into the dashboard to
+5. (Optional) Copy your pre-processed file into `dashboard/data/` to
    explore results interactively via Streamlit.
 
 ------------------------------------------------------------------------
@@ -98,18 +104,11 @@ The interactive dashboard is available online at:
 
 👉 https://scouting-brazilian-championship-2024.onrender.com
 
-To access the app, login credentials (username and password) can be
-found directly in the source code inside the `dashboard/` folder.
-
-### Running locally
-
-Alternatively, you can run the dashboard on your own machine:
-
-```bash
-cd dashboard
-pip install -r requirements.txt
-streamlit run main.py
-```
+Access is restricted to authorized users. Login credentials are
+configured through Render environment variables and are not included
+in the public repository. Contact the repository maintainer to request
+access. For local deployment, credentials can be configured through
+`dashboard/.streamlit/secrets.toml` or environment variables.
 
 ------------------------------------------------------------------------
 
@@ -143,7 +142,7 @@ league- and season-agnostic.
 If this repository contributes to your research or analysis, please cite the associated academic work:
 
 ``` latex
-@dataset{FootballScoutingPipeline,
+@dataset{ScoutingBrazil2024,
   author       = {Guilherme Fontes and Ricardo Rios},
   title        = {Football Scouting Pipeline --- Performance-to-Cost Player Analysis},
   year         = {2026},
