@@ -19,6 +19,7 @@ Unsupervised Machine Learning."
 
 ## 🗂️ Repository structure
 
+```text
 football-scouting-pipeline/
 │
 ├── dashboard/                              Streamlit app for interactive exploration
@@ -79,6 +80,7 @@ football-scouting-pipeline/
         ├── scouting_purposes_mf.txt
         ├── top_30_hybrid_scores_mf.png
         └── top_outliers_IF_LOF_OCSVM_mf.png
+```
 
 - **`1_data_ingestion/`**: the included notebook is a *reference
   implementation* for FBRef (via ScraperFC) and Transfermarkt data for
