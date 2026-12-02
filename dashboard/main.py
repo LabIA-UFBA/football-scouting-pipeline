@@ -13,10 +13,10 @@ from scipy.spatial import distance
 # ============================================================
 # CONFIGURATION — adjust these to reproduce/adapt the pipeline
 # ============================================================
-ALPHA_MODEL_SCORE = 0.7           # weight of silhouette vs. noise rate (Eq. 3)
+ALPHA_MODEL_SCORE = 0.7           # weight of silhouette vs. noise rate (Eq. 1)
 DBSCAN_EPS_RANGE = np.arange(0.5, 3.6, 0.1)
 DBSCAN_MIN_SAMPLES_RANGE = np.arange(5, 11)
-K_NEAREST_NEIGHBORS = 5           # for distance_to_best_cluster (Eq. 6)
+K_NEAREST_NEIGHBORS = 5           # for distance_to_best_cluster (Eq. 4)
 
 
 # Initialize session state for authentication

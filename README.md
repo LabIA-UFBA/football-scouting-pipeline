@@ -20,31 +20,65 @@ Unsupervised Machine Learning."
 ## 🗂️ Repository structure
 
 football-scouting-pipeline/
-├── dashboard/                      Streamlit app for interactive exploration
-│   └── requirements.txt            Python dependencies for the dashboard
+│
+├── dashboard/                              Streamlit app for interactive exploration
+│   ├── .streamlit/
+│   │   └── config.toml
+│   ├── main.py
+│   └── requirements.txt                    Python dependencies for the dashboard
 │
 ├── notebook_and_data/
-│   ├── requirements.txt            Python dependencies for both notebooks below
+│   ├── requirements.txt                    Python dependencies for the notebooks in this directory
 │   │
-│   ├── 1_data_ingestion/           Source-specific extraction and cleaning
-│   │   │   fbref_transfermarkt_to_standard_schema.ipynb
-│   │   ├── input_data/             Raw FBRef/Transfermarkt exports
-│   │   └── output_data/            performance_data.xlsx, financial_data.xlsx,
-│   │                               players_dataset.xlsx (the standard-schema output)
+│   ├── 1_data_ingestion/                    Source-specific extraction and cleaning
+│   │   ├── fbref_transfermarkt_to_standard_schema.ipynb
+│   │   ├── input_data/
+│   │   │   ├── fbref_stats.xlsx
+│   │   │   └── transfermarkt_stats.xlsx
+│   │   └── output_data/
+│   │       ├── financial_data.xlsx
+│   │       ├── performance_data.xlsx
+│   │       └── players_dataset.xlsx
 │   │
-│   ├── 2_standard_schema/          The data contract for the modeling pipeline
+│   ├── 2_standard_schema/                   Data contract for the modeling pipeline
 │   │   ├── SCHEMA.md
 │   │   └── schema_template.xlsx
 │   │
-│   └── 3_modeling/                 League- and season-agnostic core pipeline
-│       │   clustering_scoring_pipeline.ipynb
-│       └── results/                fw_clusters.xlsx, mf_clusters.xlsx,
-│                                   df_clusters.xlsx, gk_clusters.xlsx,
-│                                   alpha_sensitivity.xlsx, outlier_agreement.xlsx,
-│                                   dbscan_alpha_agreement.xlsx
+│   └── 3_modeling/                          League- and season-agnostic core pipeline
+│       ├── clustering_scoring_pipeline.ipynb
+│       └── results/
+│           ├── alpha_sensitivity.xlsx
+│           ├── dbscan_alpha_agreement.xlsx
+│           ├── df_clusters.xlsx
+│           ├── fw_clusters.xlsx
+│           ├── gk_clusters.xlsx
+│           ├── mf_clusters.xlsx
+│           └── outlier_agreement.xlsx
 │
-└── supplementary_results/          Extended results for the 2024 Brazilian
-                                    Championship example (all positions)
+└── supplementary_results/                  Additional results for the 2024 Brazilian Championship
+    ├── Defenders/
+    │   ├── best_dbscan_model_df.txt
+    │   ├── Defenders (PCA).png
+    │   ├── performance_df.png
+    │   ├── scouting_purposes_df.txt
+    │   ├── top_30_hybrid_scores_df.png
+    │   └── top_outliers_IF_LOF_OCSVM_df.png
+    │
+    ├── Goalkeepers/
+    │   ├── best_dbscan_model_gk.txt
+    │   ├── Goalkeepers (PCA).png
+    │   ├── performance_gk.png
+    │   ├── scouting_purposes_gk.txt
+    │   ├── top_15_hybrid_scores_gk.png
+    │   └── top_outliers_IF_LOF_OCSVM_gk.png
+    │
+    └── Midfielders/
+        ├── best_dbscan_model_mf.txt
+        ├── Midfielders (PCA).png
+        ├── performance_mf.png
+        ├── scouting_purposes_mf.txt
+        ├── top_30_hybrid_scores_mf.png
+        └── top_outliers_IF_LOF_OCSVM_mf.png
 
 - **`1_data_ingestion/`**: the included notebook is a *reference
   implementation* for FBRef (via ScraperFC) and Transfermarkt data for
@@ -93,8 +127,9 @@ football-scouting-pipeline/
    needed (minimum minutes played, DBSCAN search grid, α weight,
    k-nearest-neighbors, baseline contamination rate).
 4. Run the notebook. Results are saved to `3_modeling/results/`.
-5. (Optional) Copy your pre-processed file into `dashboard/data/` to
-   explore results interactively via Streamlit.
+5. (Optional) Run the Streamlit dashboard and upload your
+   `players_dataset.xlsx` file through the sidebar to explore the
+   data interactively.
 
 ------------------------------------------------------------------------
 
